@@ -56,12 +56,18 @@ streamlit run interface/streamlit_dashboard.py
 The dashboard exposes every calculator, database, report, and the SovereignBlackboxBrain.
 
 ### Code Usage
+Submodules use package-relative imports, so run from the parent of this
+repo (the directory containing `JuniorEngrTools/`) and import
+package-qualified:
 ```python
-from calculators.bolt_analysis import BoltAnalysisCalculator
+from JuniorEngrTools.calculators.bolt_analysis import BoltAnalysisCalculator
 calc = BoltAnalysisCalculator()
-result = calc.full_analysis(diameter=12, load=5000, material_props=[2700, 276, 310])
-print(result)
+print(calc.preload_calc(diameter=12, proof_strength=276))
+# {'preload_N': 15607.432..., 'stress_MPa': 138.0}
 ```
+`full_analysis(diameter=12, load=5000, material_props=[2700, 276, 310])`
+also runs, but its blackbox `smart_optimization` term is nondeterministic
+(random fallback weights) — do not treat it as a verified value.
 
 ## Integration with the Ecosystem
 

@@ -1,14 +1,11 @@
 # JuniorEngrTools/fea/basic_fea.py
-# Lean production-grade FEA module (majorly BitNet-mlx / mlx.core powered).
-# Supports beam/frame, basic 3D stress, with BitNet for smart meshing/result interpretation.
-# Local only, integrates with imaging and structural calculators.
+# Lean FEA module: 1D bar/beam element, basic 3D stress estimate.
+# Local only, integrates with structural calculators.
 
-import numpy as np
 try:
-    import mlx.core as mx
-    import mlx.linalg as mxl
-except ImportError:
-    mx = mxl = None
+    import numpy as np
+except ImportError:  # optional: pure-python solve below needs no numpy
+    np = None
 
 from ..calculators.structural import StructuralCalculator
 
@@ -17,18 +14,21 @@ class BasicFEA:
         self.structural = StructuralCalculator()
 
     def beam_fea(self, length, loads, supports, material_props):
-        # Simple 1D beam FEA using mlx for solving
-        if mx is not None:
-            # Placeholder stiffness matrix solve
-            k = mx.array([[1, -1], [-1, 1]]) * (material_props[0] * material_props[1] / length)
-            f = mx.array(loads)
-            u = mxl.solve(k, f)
-            return {'displacements': u.tolist()}
-        else:
-            # NumPy fallback
-            k = np.array([[1, -1], [-1, 1]]) * (material_props[0] * material_props[1] / length)
-            u = np.linalg.solve(k, loads)
-            return {'displacements': u.tolist()}
+        """Single axial element, node 0 fixed (u0=0), node 1 free.
+
+        The unconstrained stiffness EA/L*[[1,-1],[-1,1]] is singular
+        (rigid-body mode); applying the fixed support reduces it to
+        u1 = loads[1] * length / (E * A), material_props = [E, A, ...].
+        `supports` is accepted for API compatibility; only the
+        fixed-free case above is implemented.
+        """
+        if length == 0:
+            raise ValueError("length must be nonzero")
+        ea = material_props[0] * material_props[1]
+        if ea == 0:
+            raise ValueError("E*A must be nonzero")
+        u1 = loads[1] * length / ea
+        return {'displacements': [0.0, u1]}
 
     def basic_3d_stress(self, geometry, loads, material):
         # Very lean 3D stress (extendable)

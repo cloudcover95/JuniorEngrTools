@@ -1,7 +1,10 @@
 # JuniorEngrTools/core/parquet_engineering_schema.py
 # Platform-agnostic Parquet schema for engineering data.
 
-import pyarrow as pa
+try:
+    import pyarrow as pa
+except ImportError:  # optional: import must not fail when absent
+    pa = None
 
 ENGINEERING_SCHEMA_V3 = pa.schema([
     pa.field("id", pa.string()),
@@ -10,9 +13,11 @@ ENGINEERING_SCHEMA_V3 = pa.schema([
     pa.field("metadata", pa.map_(pa.string(), pa.string())),
     pa.field("bitnet_embedding", pa.list_(pa.float32()), nullable=True),
     pa.field("version", pa.int32()),
-])
+]) if pa is not None else None
 
 def create_materials_table():
+    if pa is None:
+        raise RuntimeError("pyarrow not installed; parquet schema unavailable")
     data = {
         "id": ["AL6061-T6-bar", "AL6061-T6-sheet", "AL6061-T6-tube"],
         "category": ["aluminium", "aluminium", "aluminium"],

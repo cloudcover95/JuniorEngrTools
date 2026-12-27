@@ -27,8 +27,11 @@ import logging
 import os
 from typing import Dict, Any, Optional, List
 
-import pyarrow as pa
-import pyarrow.parquet as pq
+try:
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+except ImportError:  # optional: import must not fail when absent
+    pa = pq = None
 
 try:
     import mlx.core as mx
@@ -73,9 +76,12 @@ class BitNetCore:
 
 class PerformanceMeasurer:
     """Measures performance of the blackbox and feeds back for adaptation."""
-    def __init__(self, log_path: str = "./02_Assets/second_brain/performance.parquet"):
+    def __init__(self, log_path: str = None):
+        # No default write path: parquet/02_Assets storage is forbidden as a
+        # default. Pass log_path explicitly to opt in (requires pyarrow).
         self.log_path = log_path
-        os.makedirs(os.path.dirname(log_path), exist_ok=True)
+        if log_path:
+            os.makedirs(os.path.dirname(log_path) or ".", exist_ok=True)
 
     def measure(self, task: str, latency: float, accuracy: float = 1.0, resources: Dict = None):
         entry = {
@@ -86,6 +92,8 @@ class PerformanceMeasurer:
             "resources": str(resources or {})
         }
         try:
+            if pa is None or not self.log_path:
+                raise RuntimeError("parquet logging not enabled")
             table = pa.table({"metrics": [str(entry)]})
             pq.write_table(table, self.log_path, append=True)  # Simplified
             logger.info(f"Measured {task}: {latency:.2f}ms, acc={accuracy:.2f}")
